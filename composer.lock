@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "isklad/myorder-cart-widget-middleware",
-            "version": "0.0.10",
+            "version": "0.0.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/isklad/myorder-cart-widget-middleware.git",
-                "reference": "3202229652e397c1ef46e3bf87644097dd952b01"
+                "reference": "f0f6149a379aa7415709e9aebe2eb372bee95f8a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/isklad/myorder-cart-widget-middleware/zipball/3202229652e397c1ef46e3bf87644097dd952b01",
-                "reference": "3202229652e397c1ef46e3bf87644097dd952b01",
+                "url": "https://api.github.com/repos/isklad/myorder-cart-widget-middleware/zipball/f0f6149a379aa7415709e9aebe2eb372bee95f8a",
+                "reference": "f0f6149a379aa7415709e9aebe2eb372bee95f8a",
                 "shasum": ""
             },
             "require": {
@@ -34,10 +34,10 @@
             },
             "description": "Isklad Myorder cart widget middleware.",
             "support": {
-                "source": "https://github.com/isklad/myorder-cart-widget-middleware/tree/0.0.10",
+                "source": "https://github.com/isklad/myorder-cart-widget-middleware/tree/0.0.11",
                 "issues": "https://github.com/isklad/myorder-cart-widget-middleware/issues"
             },
-            "time": "2026-11-04T11:41:20+00:00"
+            "time": "2026-12-17T14:17:05+00:00"
         },
         {
             "name": "lcobucci/jwt",
@@ -173,5 +173,5 @@
         "ext-curl": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }

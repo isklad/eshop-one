@@ -1,8 +1,10 @@
 <?php
 require __DIR__ . '/../vendor/autoload.php';
 
-ini_set('display_errors', '1');
-ini_set('display_startup_errors', '1');
+// Errors are logged, never shown to visitors (they reveal server paths and stack traces). For local debugging set
+// displayErrors=true in env.ini, the middleware then turns the display on.
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
 error_reporting(E_ALL);
 
 use App\Repository\CartRepository;
@@ -34,18 +36,43 @@ $app = new IskladApp(
     IskladEnv::fromIniFile(__DIR__ . '/../env.ini')
 );
 
-$flow = $_GET['flow'] ?? $_SESSION['flow'] ?? 'shipping';
-$_SESSION['flow'] = in_array($flow, ['shipping', 'checkout'], true) ? $flow : 'shipping';
+/**
+ * Escapes a value for HTML output. Everything that comes from the request (or from the session, which is filled
+ * from the request) must go through it before it is printed, otherwise the page is open to XSS.
+ */
+function e(mixed $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/**
+ * Widget config value from the query string, falling back to the session. Anything that is not a string matching
+ * the pattern (including a value stored in the session earlier) is replaced by the default.
+ */
+function configString(string $key, string $pattern, string $default): string
+{
+    $value = $_GET[$key] ?? $_SESSION[$key] ?? $default;
+
+    return is_string($value) && 1 === preg_match($pattern, $value) ? $value : $default;
+}
+
+function configNumber(string $key, float $default): float
+{
+    $value = $_GET[$key] ?? $_SESSION[$key] ?? $default;
+
+    return is_numeric($value) && is_finite((float) $value) ? (float) $value : $default;
+}
+
+$_SESSION['flow'] = configString('flow', '/^(shipping|checkout)$/D', 'shipping');
 $isCheckoutFlow = $_SESSION['flow'] === 'checkout';
-$externalPaymentGate = $_GET['external-payment-gate'] ?? $_SESSION['external-payment-gate'] ?? 'true';
-$_SESSION['external-payment-gate'] = $externalPaymentGate === 'false' ? 'false' : 'true';
-$_SESSION['theme'] = $_GET['theme'] ?? $_SESSION['theme'] ?? 'dark';
-$_SESSION['order-price'] = (float) ($_GET['order-price'] ?? $_SESSION['order-price'] ?? 2198);
-$_SESSION['order-weight'] = (int) ($_GET['order-weight'] ?? $_SESSION['order-weight'] ?? 1652);
-$_SESSION['vat'] = (float) ($_GET['vat'] ?? $_SESSION['vat'] ?? 23);
-$_SESSION['order-currency'] = $_GET['order-currency'] ?? $_SESSION['order-currency'] ?? 'EUR';
-$_SESSION['country-code'] = $_GET['country-code'] ?? $_SESSION['country-code'] ?? 'sk';
-$_SESSION['locale'] = $_GET['locale'] ?? $_SESSION['locale'] ?? 'sk';
+$_SESSION['external-payment-gate'] = configString('external-payment-gate', '/^(true|false)$/D', 'true');
+$_SESSION['theme'] = configString('theme', '/^(light|dark)$/D', 'dark');
+$_SESSION['order-price'] = configNumber('order-price', 2198);
+$_SESSION['order-weight'] = (int) configNumber('order-weight', 1652);
+$_SESSION['vat'] = configNumber('vat', 23);
+$_SESSION['order-currency'] = configString('order-currency', '/^[A-Za-z]{3}$/D', 'EUR');
+$_SESSION['country-code'] = configString('country-code', '/^[A-Za-z]{2}$/D', 'sk');
+$_SESSION['locale'] = configString('locale', '/^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,4})?$/D', 'sk');
 
 $cart = $app->getSigned((array) CartRepository::getCart(
     $_SESSION['vat'],
@@ -252,27 +279,27 @@ $cart = $app->getSigned((array) CartRepository::getCart(
         </tr>
         <tr>
             <td>Currency</td>
-            <td><input type="text" name="order-currency" value="<?= $_SESSION['order-currency'] ?>"></td>
+            <td><input type="text" name="order-currency" value="<?= e($_SESSION['order-currency']) ?>"></td>
         </tr>
         <tr>
             <td>Country code</td>
-            <td><input type="text" name="country-code" value="<?= $_SESSION['country-code'] ?>"></td>
+            <td><input type="text" name="country-code" value="<?= e($_SESSION['country-code']) ?>"></td>
         </tr>
         <tr>
             <td>Locale</td>
-            <td><input type="text" name="locale" value="<?= $_SESSION['locale'] ?>"></td>
+            <td><input type="text" name="locale" value="<?= e($_SESSION['locale']) ?>"></td>
         </tr>
         <tr>
             <td>Order price</td>
-            <td><input type="number" name="order-price" value="<?= $_SESSION['order-price'] ?>"></td>
+            <td><input type="number" name="order-price" value="<?= e($_SESSION['order-price']) ?>"></td>
         </tr>
         <tr>
             <td>Order weight</td>
-            <td><input type="number" name="order-weight" value="<?= $_SESSION['order-weight'] ?>"></td>
+            <td><input type="number" name="order-weight" value="<?= e($_SESSION['order-weight']) ?>"></td>
         </tr>
         <tr>
             <td>VAT %</td>
-            <td><input type="number" step="0.01" name="vat" value="<?= $_SESSION['vat'] ?>"></td>
+            <td><input type="number" step="0.01" name="vat" value="<?= e($_SESSION['vat']) ?>"></td>
         </tr>
         <tr>
             <td colspan="2">
@@ -294,51 +321,51 @@ $cart = $app->getSigned((array) CartRepository::getCart(
         shop-id="<?= $app->env()->getEshopId() ?>"
         role="<?= $isCheckoutFlow ? 'checkoutBtn' : 'shippingBtn' ?>"
         device-id="<?= $app->getDeviceId() ?>"
-        country-code="<?= $_SESSION['country-code'] ?>"
-        locale="<?= $_SESSION['locale'] ?>"
-        order-weight="<?= $_SESSION['order-weight'] ?>"
-        order-price="<?= $_SESSION['order-price'] ?>"
-        vat="<?= $_SESSION['vat'] ?>"
-        currency-code="<?= $_SESSION['order-currency'] ?>"
-        theme="<?= $_SESSION['theme'] ?>"
+        country-code="<?= e($_SESSION['country-code']) ?>"
+        locale="<?= e($_SESSION['locale']) ?>"
+        order-weight="<?= e($_SESSION['order-weight']) ?>"
+        order-price="<?= e($_SESSION['order-price']) ?>"
+        vat="<?= e($_SESSION['vat']) ?>"
+        currency-code="<?= e($_SESSION['order-currency']) ?>"
+        theme="<?= e($_SESSION['theme']) ?>"
         cart="<?= $cart->toString() ?>"
         order-type="fulfillment"
 <?php if ($isCheckoutFlow): ?>
-        external-payment-gate="<?= $_SESSION['external-payment-gate'] ?>"
+        external-payment-gate="<?= e($_SESSION['external-payment-gate']) ?>"
 <?php endif; ?>
 ></isklad-myorder>
 <?php if ($isCheckoutFlow): ?>
 <hr>
 <h5>Fast checkout - custom buttons (empty)</h5>
-<isklad-myorder role="empty" theme="<?= $_SESSION['theme'] ?>"></isklad-myorder>
+<isklad-myorder role="empty" theme="<?= e($_SESSION['theme']) ?>"></isklad-myorder>
 <button id="identifyDeviceBtn">Identity device</button>
 <button id="openCheckoutBtn" disabled>Open checkout</button>
 <?php else: ?>
 <hr>
 <h5>Detail (shippingDetail)</h5>
-<isklad-myorder role="shippingDetail" theme="<?= $_SESSION['theme'] ?>"></isklad-myorder>
+<isklad-myorder role="shippingDetail" theme="<?= e($_SESSION['theme']) ?>"></isklad-myorder>
 <hr>
 <h5>Compact (shippingCompact)</h5>
-<isklad-myorder role="shippingCompact" theme="<?= $_SESSION['theme'] ?>"></isklad-myorder>
+<isklad-myorder role="shippingCompact" theme="<?= e($_SESSION['theme']) ?>"></isklad-myorder>
 <hr>
 <h5>Delivery options (shippingDelivery)</h5>
-<isklad-myorder role="shippingDelivery" theme="<?= $_SESSION['theme'] ?>"></isklad-myorder>
+<isklad-myorder role="shippingDelivery" theme="<?= e($_SESSION['theme']) ?>"></isklad-myorder>
 <hr>
 <h5>Delivery options - small (shippingDeliveryCompact)</h5>
-<isklad-myorder role="shippingDeliveryCompact" theme="<?= $_SESSION['theme'] ?>"></isklad-myorder>
+<isklad-myorder role="shippingDeliveryCompact" theme="<?= e($_SESSION['theme']) ?>"></isklad-myorder>
 <hr>
 <h5>Delivery tile (shippingDeliveryTiles)</h5>
-<isklad-myorder role="shippingDeliveryTiles" theme="<?= $_SESSION['theme'] ?>"></isklad-myorder>
+<isklad-myorder role="shippingDeliveryTiles" theme="<?= e($_SESSION['theme']) ?>"></isklad-myorder>
 <hr>
 <h5>Own delivery option select (empty + getDeliveryOptions / setDeliveryOption / openDeliveryDestination)</h5>
-<isklad-myorder role="empty" theme="<?= $_SESSION['theme'] ?>"></isklad-myorder>
+<isklad-myorder role="empty" theme="<?= e($_SESSION['theme']) ?>"></isklad-myorder>
 <select id="ownDeliveryOptionSelect" disabled></select>
 <button id="ownDeliveryOptionSetBtn" disabled>Set and choose the destination</button>
 <?php endif; ?>
 <hr>
 <h5>Debug</h5>
 <div style="max-height: 300px; overflow-y: auto; border: 1px solid #ddd">
-    <isklad-myorder role="debug" theme="<?= $_SESSION['theme'] ?>"></isklad-myorder>
+    <isklad-myorder role="debug" theme="<?= e($_SESSION['theme']) ?>"></isklad-myorder>
 </div>
 </body>
 </html>

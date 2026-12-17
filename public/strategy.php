@@ -1,6 +1,12 @@
 <?php
 require __DIR__ . '/../vendor/autoload.php';
 
+// Errors are logged, never shown to visitors (they reveal server paths and stack traces). For local debugging set
+// displayErrors=true in env.ini, the middleware then turns the display on.
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
+error_reporting(E_ALL);
+
 use App\Repository\CartRepository;
 use Isklad\MyorderCartWidgetMiddleware\IskladApp;
 use Isklad\MyorderCartWidgetMiddleware\IskladEnv;
@@ -10,6 +16,8 @@ $app = new IskladApp(
 );
 
 $cart = $app->getSigned((array) CartRepository::getCart());
+// The session is filled from the request in index.php: never print it as it is.
+$theme = 'light' === ($_SESSION['theme'] ?? null) ? 'light' : 'dark';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -95,6 +103,6 @@ $cart = $app->getSigned((array) CartRepository::getCart());
 
     <hr>
     <h3>Debug</h3>
-    <isklad-myorder role="debug" theme="<?= $_SESSION['theme'] ?>"></isklad-myorder>
+    <isklad-myorder role="debug" theme="<?= $theme ?>"></isklad-myorder>
 </body>
 </html>
