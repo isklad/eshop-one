@@ -6,3 +6,5 @@ docker/*
 .dockerignore
 docker_images_export.txt
 .ssh/
+vars.env
+secrets.env
