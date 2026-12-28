@@ -150,6 +150,7 @@ $cart = $app->getSigned((array) CartRepository::getCart());
 <isklad-myorder cart="<?= $cart->toString() ?>" ...></isklad-myorder>
 ```
 The signed cart expires (see `tokenExpireInterval` in the middleware), so generate it on every page load, do not cache it.
+MyOrder accepts the cart only with the `iat`, `nbf` and `exp` claims. `getSigned()` sets all three; if you sign the cart with your own code, set them too.
 
 `theme` - (optional) Defaults to `dark`. Possible values: `light`, `dark`.
 
